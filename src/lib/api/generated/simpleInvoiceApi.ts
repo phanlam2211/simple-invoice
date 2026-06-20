@@ -171,3 +171,43 @@ export interface InvoiceListResponse {
   data?: InvoiceSummary[];
   paging?: Paging;
 }
+
+export interface InvoiceItemDetail {
+  orderIndex?: number;
+  itemName?: string;
+  itemReference?: string;
+  description?: string;
+  quantity?: number;
+  rate?: number;
+  amount?: number;
+  netAmount?: number;
+  itemUOM?: string;
+  extensions?: Extension[];
+}
+
+export interface InvoiceDetail {
+  invoiceId?: string;
+  invoiceNumber?: string;
+  invoiceReference?: string;
+  currency?: string;
+  currencySymbol?: string;
+  invoiceDate?: string;
+  dueDate?: string;
+  description?: string;
+  invoiceSubTotal?: number;
+  totalTax?: number;
+  totalDiscount?: number;
+  totalAmount?: number;
+  totalPaid?: number;
+  balanceAmount?: number;
+  invoiceGrossTotal?: number;
+  status?: InvoiceStatus[];
+  customer?: InvoiceCustomerRef;
+  bankAccount?: BankAccount;
+  items?: InvoiceItemDetail[];
+  extensions?: Extension[];
+}
+
+export interface InvoiceDetailResponse {
+  data?: InvoiceDetail;
+}

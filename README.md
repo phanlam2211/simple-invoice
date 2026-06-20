@@ -16,6 +16,8 @@ tokens handled server-side** via a Backend-for-Frontend (BFF) layer.
 - **Transparent token refresh** — when the upstream access token expires, the
   BFF uses the (server-only) refresh token to silently obtain a new one and
   retries the call, so the user stays signed in.
+- **Invoice detail view** — a per-row "View" action opens a modal with the full
+  invoice (line items, totals, tax/discount, bank account), fetched on demand.
 - **Typed API client** generated from a hand-authored OpenAPI spec via
   `swagger-typescript-api`.
 - **Zod** schemas validate every form on the client *and* re-validate on the
@@ -173,5 +175,5 @@ itself fails, the BFF returns 401 and the client axios interceptor
 
 ## Possible next steps
 
-- An invoice detail view and richer line-item / tax extensions.
+- Richer multi-line-item creation and tax/discount extension editing.
 - E2E tests (Playwright) and CI.

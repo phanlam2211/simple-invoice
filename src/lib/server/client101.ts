@@ -6,6 +6,8 @@ import type {
   UserProfile,
   UserProfileResponse,
   InvoiceListResponse,
+  InvoiceDetail,
+  InvoiceDetailResponse,
   CreateInvoiceRequest,
 } from "@/lib/api/generated/simpleInvoiceApi";
 import type { InvoiceQuery } from "@/lib/schemas/invoice";
@@ -157,6 +159,26 @@ export async function fetchInvoices(
     return res.data;
   } catch (err) {
     throw toUpstreamError(err, "Failed to fetch invoices");
+  }
+}
+
+// 3b. Single invoice detail (items, totals, bank account).
+export async function fetchInvoiceById(
+  accessToken: string,
+  orgToken: string,
+  invoiceId: string
+): Promise<InvoiceDetail> {
+  try {
+    const res = await apiClient.get<InvoiceDetailResponse | InvoiceDetail>(
+      `/invoice-service/1.0.0/invoices/${encodeURIComponent(invoiceId)}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}`, "org-token": orgToken },
+      }
+    );
+    const body = res.data as InvoiceDetailResponse & InvoiceDetail;
+    return body.data ?? body;
+  } catch (err) {
+    throw toUpstreamError(err, "Failed to load invoice");
   }
 }
 

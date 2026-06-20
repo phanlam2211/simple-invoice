@@ -112,6 +112,32 @@
           "201": { "description": "Created" }
         }
       }
+    },
+    "/invoice-service/1.0.0/invoices/{invoiceId}": {
+      "get": {
+        "tags": ["invoices"],
+        "operationId": "fetchInvoiceById",
+        "summary": "Get a single invoice with full details (items, totals, bank account)",
+        "security": [{ "bearerAuth": [] }, { "orgToken": [] }],
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invoice detail",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvoiceDetailResponse" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -327,6 +353,52 @@
             "items": { "$ref": "#/components/schemas/InvoiceSummary" }
           },
           "paging": { "$ref": "#/components/schemas/Paging" }
+        }
+      },
+      "InvoiceItemDetail": {
+        "type": "object",
+        "properties": {
+          "orderIndex": { "type": "integer" },
+          "itemName": { "type": "string" },
+          "itemReference": { "type": "string" },
+          "description": { "type": "string" },
+          "quantity": { "type": "number" },
+          "rate": { "type": "number" },
+          "amount": { "type": "number" },
+          "netAmount": { "type": "number" },
+          "itemUOM": { "type": "string" },
+          "extensions": { "type": "array", "items": { "$ref": "#/components/schemas/Extension" } }
+        }
+      },
+      "InvoiceDetail": {
+        "type": "object",
+        "properties": {
+          "invoiceId": { "type": "string" },
+          "invoiceNumber": { "type": "string" },
+          "invoiceReference": { "type": "string" },
+          "currency": { "type": "string" },
+          "currencySymbol": { "type": "string" },
+          "invoiceDate": { "type": "string" },
+          "dueDate": { "type": "string" },
+          "description": { "type": "string" },
+          "invoiceSubTotal": { "type": "number" },
+          "totalTax": { "type": "number" },
+          "totalDiscount": { "type": "number" },
+          "totalAmount": { "type": "number" },
+          "totalPaid": { "type": "number" },
+          "balanceAmount": { "type": "number" },
+          "invoiceGrossTotal": { "type": "number" },
+          "status": { "type": "array", "items": { "$ref": "#/components/schemas/InvoiceStatus" } },
+          "customer": { "$ref": "#/components/schemas/InvoiceCustomerRef" },
+          "bankAccount": { "$ref": "#/components/schemas/BankAccount" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/InvoiceItemDetail" } },
+          "extensions": { "type": "array", "items": { "$ref": "#/components/schemas/Extension" } }
+        }
+      },
+      "InvoiceDetailResponse": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/InvoiceDetail" }
         }
       }
     }

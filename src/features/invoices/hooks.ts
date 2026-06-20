@@ -8,13 +8,18 @@ import {
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { App } from "antd";
-import { fetchInvoicesRequest, createInvoiceRequest } from "./api";
+import {
+  fetchInvoicesRequest,
+  fetchInvoiceByIdRequest,
+  createInvoiceRequest,
+} from "./api";
 import { toApiError } from "@/lib/client/axios";
 import type { InvoiceFormInput, InvoiceQuery } from "@/lib/schemas/invoice";
 
 const invoiceKeys = {
   all: ["invoices"] as const,
   list: (query: InvoiceQuery) => ["invoices", "list", query] as const,
+  detail: (id: string) => ["invoices", "detail", id] as const,
 };
 
 export function useInvoices(query: InvoiceQuery) {
@@ -22,6 +27,14 @@ export function useInvoices(query: InvoiceQuery) {
     queryKey: invoiceKeys.list(query),
     queryFn: () => fetchInvoicesRequest(query),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useInvoice(id: string | null) {
+  return useQuery({
+    queryKey: invoiceKeys.detail(id ?? ""),
+    queryFn: () => fetchInvoiceByIdRequest(id!),
+    enabled: Boolean(id),
   });
 }
 

@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Table, Tag, Alert, Button, Typography } from "antd";
+import { EyeOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { useInvoiceFilterStore } from "../store";
 import { useInvoices } from "../hooks";
+import { InvoiceDetailModal } from "./InvoiceDetailModal";
 import { toApiError } from "@/lib/client/axios";
 import type {
   InvoiceSummary,
@@ -31,7 +34,7 @@ function formatAmount(value?: number, currency?: string) {
   return currency ? `${currency} ${amount}` : amount;
 }
 
-const columns: ColumnsType<InvoiceSummary> = [
+const baseColumns: ColumnsType<InvoiceSummary> = [
   {
     title: "Invoice #",
     dataIndex: "invoiceNumber",
@@ -82,6 +85,27 @@ export function InvoiceTable() {
   const setPage = useInvoiceFilterStore((s) => s.setPage);
   const { data, isLoading, isError, error, refetch, isFetching } =
     useInvoices(filters);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const columns: ColumnsType<InvoiceSummary> = [
+    ...baseColumns,
+    {
+      title: "",
+      key: "actions",
+      align: "right",
+      render: (_, r) => (
+        <Button
+          type="link"
+          size="small"
+          icon={<EyeOutlined />}
+          onClick={() => setSelectedId(r.invoiceId || null)}
+          disabled={!r.invoiceId}
+        >
+          View
+        </Button>
+      ),
+    },
+  ];
 
   if (isError) {
     return (
@@ -100,20 +124,26 @@ export function InvoiceTable() {
   }
 
   return (
-    <Table<InvoiceSummary>
-      rowKey={(r) => r.invoiceId || r.invoiceNumber || ""}
-      columns={columns}
-      dataSource={data?.invoices ?? []}
-      loading={isLoading || isFetching}
-      scroll={{ x: "max-content" }}
-      pagination={{
-        current: filters.pageNum,
-        pageSize: filters.pageSize,
-        total: data?.total ?? 0,
-        showSizeChanger: true,
-        showTotal: (total) => `${total} invoices`,
-        onChange: (page, pageSize) => setPage(page, pageSize),
-      }}
-    />
+    <>
+      <Table<InvoiceSummary>
+        rowKey={(r) => r.invoiceId || r.invoiceNumber || ""}
+        columns={columns}
+        dataSource={data?.invoices ?? []}
+        loading={isLoading || isFetching}
+        scroll={{ x: "max-content" }}
+        pagination={{
+          current: filters.pageNum,
+          pageSize: filters.pageSize,
+          total: data?.total ?? 0,
+          showSizeChanger: true,
+          showTotal: (total) => `${total} invoices`,
+          onChange: (page, pageSize) => setPage(page, pageSize),
+        }}
+      />
+      <InvoiceDetailModal
+        invoiceId={selectedId}
+        onClose={() => setSelectedId(null)}
+      />
+    </>
   );
 }
