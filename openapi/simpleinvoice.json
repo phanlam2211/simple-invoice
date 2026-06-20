@@ -1,0 +1,334 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "101 Digital SimpleInvoice API",
+    "version": "2.2.4",
+    "description": "OpenAPI description of the four endpoints used by the SimpleInvoice assessment. Authored from the provided Postman collection and PDF (Appendix A). Used to generate TypeScript types via swagger-typescript-api. NOTE: the invoice list response shape is not fully documented in the source material and is modelled here as a best-effort assumption (see README)."
+  },
+  "servers": [{ "url": "https://api-neobank-dev.101digital.io" }],
+  "tags": [
+    { "name": "auth" },
+    { "name": "membership" },
+    { "name": "invoices" }
+  ],
+  "paths": {
+    "/t/{tenant}/oauth2/token": {
+      "post": {
+        "tags": ["auth"],
+        "operationId": "fetchAppAccessToken",
+        "summary": "OAuth2 password grant — exchange credentials for an access token",
+        "servers": [{ "url": "https://is-wso2-dev.101digital.io" }],
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "default": "101digital.core" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": { "$ref": "#/components/schemas/TokenRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token issued",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TokenResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership-service/1.0.0/users/me": {
+      "get": {
+        "tags": ["membership"],
+        "operationId": "getUserProfile",
+        "summary": "Get the logged-in user profile and memberships (org-token source)",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "User profile",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfileResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoice-service/1.0.0/invoices": {
+      "get": {
+        "tags": ["invoices"],
+        "operationId": "fetchInvoices",
+        "summary": "List / search / sort / filter / paginate invoices",
+        "security": [{ "bearerAuth": [] }, { "orgToken": [] }],
+        "parameters": [
+          { "name": "sortBy", "in": "query", "schema": { "type": "string", "example": "CREATED_DATE" } },
+          { "name": "ordering", "in": "query", "schema": { "type": "string", "enum": ["ASCENDING", "DESCENDING"] } },
+          { "name": "pageNum", "in": "query", "schema": { "type": "integer", "minimum": 1, "example": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "example": 10 } },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" }, "description": "Search by invoiceNumber" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "example": "Paid" } },
+          { "name": "fromDate", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "toDate", "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated invoice list",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvoiceListResponse" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["invoices"],
+        "operationId": "createInvoice",
+        "summary": "Create a single invoice with one line item",
+        "security": [{ "bearerAuth": [] }, { "orgToken": [] }],
+        "parameters": [
+          { "name": "Operation-Mode", "in": "header", "schema": { "type": "string", "default": "SYNC" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateInvoiceRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Created (SYNC)" },
+          "201": { "description": "Created" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer" },
+      "orgToken": { "type": "apiKey", "in": "header", "name": "org-token" }
+    },
+    "schemas": {
+      "TokenRequest": {
+        "type": "object",
+        "required": ["client_id", "client_secret", "grant_type", "username", "password"],
+        "properties": {
+          "client_id": { "type": "string" },
+          "client_secret": { "type": "string" },
+          "grant_type": { "type": "string", "default": "password" },
+          "scope": { "type": "string", "default": "openid" },
+          "username": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": { "type": "string" },
+          "refresh_token": { "type": "string" },
+          "scope": { "type": "string" },
+          "token_type": { "type": "string" },
+          "expires_in": { "type": "integer" }
+        }
+      },
+      "Membership": {
+        "type": "object",
+        "properties": {
+          "membershipId": { "type": "string" },
+          "organisationId": { "type": "string" },
+          "organisationName": { "type": "string" },
+          "token": { "type": "string", "description": "The org-token for this membership" },
+          "role": { "type": "string" }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "userId": { "type": "string" },
+          "username": { "type": "string" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "email": { "type": "string" },
+          "memberships": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Membership" }
+          }
+        }
+      },
+      "UserProfileResponse": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/UserProfile" }
+        }
+      },
+      "Contact": {
+        "type": "object",
+        "properties": {
+          "email": { "type": "string" },
+          "mobileNumber": { "type": "string" }
+        }
+      },
+      "Address": {
+        "type": "object",
+        "properties": {
+          "premise": { "type": "string" },
+          "countryCode": { "type": "string" },
+          "postcode": { "type": "string" },
+          "county": { "type": "string" },
+          "city": { "type": "string" },
+          "addressType": { "type": "string", "example": "BILLING" }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "contact": { "$ref": "#/components/schemas/Contact" },
+          "addresses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Address" }
+          }
+        }
+      },
+      "BankAccount": {
+        "type": "object",
+        "properties": {
+          "bankId": { "type": "string" },
+          "sortCode": { "type": "string" },
+          "accountNumber": { "type": "string" },
+          "accountName": { "type": "string" }
+        }
+      },
+      "InvoiceDocument": {
+        "type": "object",
+        "properties": {
+          "documentId": { "type": "string" },
+          "documentName": { "type": "string" },
+          "documentUrl": { "type": "string" }
+        }
+      },
+      "CustomField": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "value": { "type": "string" }
+        }
+      },
+      "Extension": {
+        "type": "object",
+        "properties": {
+          "addDeduct": { "type": "string", "enum": ["ADD", "DEDUCT"] },
+          "type": { "type": "string", "enum": ["PERCENTAGE", "FIXED_VALUE"] },
+          "value": { "type": "number" },
+          "name": { "type": "string" }
+        }
+      },
+      "InvoiceItem": {
+        "type": "object",
+        "properties": {
+          "itemReference": { "type": "string" },
+          "description": { "type": "string" },
+          "quantity": { "type": "number" },
+          "rate": { "type": "number" },
+          "itemName": { "type": "string" },
+          "itemUOM": { "type": "string" },
+          "customFields": { "type": "array", "items": { "$ref": "#/components/schemas/CustomField" } },
+          "extensions": { "type": "array", "items": { "$ref": "#/components/schemas/Extension" } }
+        }
+      },
+      "Invoice": {
+        "type": "object",
+        "required": ["invoiceNumber", "currency", "items"],
+        "properties": {
+          "bankAccount": { "$ref": "#/components/schemas/BankAccount" },
+          "customer": { "$ref": "#/components/schemas/Customer" },
+          "documents": { "type": "array", "items": { "$ref": "#/components/schemas/InvoiceDocument" } },
+          "invoiceReference": { "type": "string" },
+          "invoiceNumber": { "type": "string" },
+          "currency": { "type": "string", "example": "GBP" },
+          "invoiceDate": { "type": "string", "format": "date" },
+          "dueDate": { "type": "string", "format": "date" },
+          "description": { "type": "string" },
+          "customFields": { "type": "array", "items": { "$ref": "#/components/schemas/CustomField" } },
+          "extensions": { "type": "array", "items": { "$ref": "#/components/schemas/Extension" } },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/InvoiceItem" } }
+        }
+      },
+      "CreateInvoiceRequest": {
+        "type": "object",
+        "required": ["invoices"],
+        "properties": {
+          "invoices": { "type": "array", "items": { "$ref": "#/components/schemas/Invoice" } }
+        }
+      },
+      "InvoiceStatus": {
+        "type": "object",
+        "description": "One status flag; the active status is the entry whose value is true.",
+        "properties": {
+          "key": { "type": "string", "example": "Due" },
+          "value": { "type": "boolean" }
+        }
+      },
+      "InvoiceCustomerRef": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "InvoiceSummary": {
+        "type": "object",
+        "description": "A row in the invoice list, as returned by the live invoice-service.",
+        "properties": {
+          "invoiceId": { "type": "string" },
+          "invoiceNumber": { "type": "string" },
+          "createdAt": { "type": "string" },
+          "currency": { "type": "string" },
+          "currencySymbol": { "type": "string" },
+          "invoiceDate": { "type": "string" },
+          "dueDate": { "type": "string" },
+          "description": { "type": "string" },
+          "totalAmount": { "type": "number" },
+          "balanceAmount": { "type": "number" },
+          "type": { "type": "string" },
+          "version": { "type": "string" },
+          "customer": { "$ref": "#/components/schemas/InvoiceCustomerRef" },
+          "status": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InvoiceStatus" }
+          }
+        }
+      },
+      "Paging": {
+        "type": "object",
+        "properties": {
+          "pageNumber": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalRecords": { "type": "integer" }
+        }
+      },
+      "InvoiceListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InvoiceSummary" }
+          },
+          "paging": { "$ref": "#/components/schemas/Paging" }
+        }
+      }
+    }
+  }
+}
